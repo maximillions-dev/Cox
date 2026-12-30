@@ -159,8 +159,7 @@ static int build_args(int argc, char **argv) {
 }
 #endif
 
-int main(int argc, char **argv) {
-    atexit(compiler_free);
+static int dispatch(int argc, char **argv) {
     if (argc == 1 || !strcmp(argv[1], "-h") || !strcmp(argv[1], "--help")) {
         usage(stdout); return 0;
     }
@@ -193,4 +192,16 @@ int main(int argc, char **argv) {
     }
     usage(stderr);
     return 2;
+}
+
+int main(int argc, char **argv) {
+    atexit(compiler_free);
+    int status = dispatch(argc, argv);
+    // A full filesystem can make even a successful exports command lose its
+    // entire JSON response during the implicit flush at process exit.
+    if (fflush(stdout) == EOF || ferror(stdout)) {
+        fputs("cox: cannot write to standard output\n", stderr);
+        return 1;
+    }
+    return status;
 }

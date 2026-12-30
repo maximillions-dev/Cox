@@ -294,6 +294,14 @@ def cli():
     run([cox, "test", start], out=b"test greeting\n1 test passed\n")
     dump = run([cox, "ir", start], out=None).stdout
     assert b"call" in dump and b"greeting" in dump and b"[entry]" in dump
+    # Redirect stdout to a read-only descriptor. Even a small buffered write
+    # must fail the command, otherwise build tools may accept truncated JSON.
+    with start.open("rb") as unwritable:
+        for args in (["exports", start], ["ir", start], ["std"], ["--version"]):
+            failed = subprocess.run([cox, *args], stdout=unwritable, stderr=subprocess.PIPE,
+                                    timeout=10)
+            assert failed.returncode == 1 and b"standard output" in failed.stderr, (args, failed)
+    assert start.read_bytes() == original
     lib = directory / "module.cox"
     lib.write_text('use "module.cox"\nfn answer() -> int { return 42 }')
     run([cox, "check", lib])
