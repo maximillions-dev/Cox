@@ -1,34 +1,36 @@
 // Comma-separated bytes. A blank line is an empty row. The one-field row
 // containing an empty string is written as two quotes, so both round-trip.
-fn csv_parse(input: str) -> [[str]]? {
+struct CsvRow { fields: [str], next: int }
+
+// Start at zero and stop at len(input). A successful read always advances.
+fn csv_next(input: str, offset: int) -> CsvRow? {
     let quote = 34
     let comma = 44
     let cr = 13
     let lf = 10
-    var rows: [[str]] = []
     var row: [str] = []
     let n = len(input)
-    var i = 0
+    if offset < 0 || offset >= n { return none }
+    var i = offset
 
-    // A comma can start an empty final field even at end of input.
-    while i < n || len(row) > 0 {
-        if len(row) > 0 || (input[i] != cr && input[i] != lf) {
+    if input[i] != cr && input[i] != lf {
+        while true {
             var field = ""
             if i < n && input[i] == quote {
                 i += 1
-                var start = i
+                let start = i
+                var escaped = false
                 while true {
                     while i < n && input[i] != quote { i += 1 }
                     if i == n { return none }
                     if i + 1 == n || input[i + 1] != quote {
-                        field = field + slice(input, start, i)
+                        field = slice(input, start, i)
+                        if escaped { field = strings.replace(field, "\"\"", "\"") }
                         i += 1
                         break
                     }
-                    // A pair of quotes contributes one literal quote.
-                    field = field + slice(input, start, i + 1)
+                    escaped = true
                     i += 2
-                    start = i
                 }
             } else {
                 let start = i
@@ -41,22 +43,30 @@ fn csv_parse(input: str) -> [[str]]? {
                 field = slice(input, start, i)
             }
             row = push(row, field)
-            if i < n && input[i] == comma {
-                i += 1
-                continue
-            }
+            if i == n || input[i] != comma { break }
+            // A comma starts another field even at end of input.
+            i += 1
         }
-        // Only a record terminator or EOF can follow a completed field.
-        if i < n {
-            if input[i] == cr {
-                i += 1
-                if i < n && input[i] == lf { i += 1 }
-            } else if input[i] == lf {
-                i += 1
-            } else { return none }
-        }
-        rows = push(rows, row)
-        row = []
+    }
+    // Only a record terminator or EOF can follow a completed field.
+    if i < n {
+        if input[i] == cr {
+            i += 1
+            if i < n && input[i] == lf { i += 1 }
+        } else if input[i] == lf {
+            i += 1
+        } else { return none }
+    }
+    return some(CsvRow(row, i))
+}
+
+fn csv_parse(input: str) -> [[str]]? {
+    var rows: [[str]] = []
+    var offset = 0
+    while offset < len(input) {
+        let row = csv_next(input, offset)?
+        rows = push(rows, row.fields)
+        offset = row.next
     }
     return some(rows)
 }

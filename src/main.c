@@ -6,7 +6,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-#define VERSION "0.5.0"
+#define VERSION "0.6.0-dev"
 #ifdef COX_NATIVE
 #define TARGET "vm + linux-x86_64 + linux-arm64"
 #else

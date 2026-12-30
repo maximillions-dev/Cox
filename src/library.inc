@@ -43,8 +43,9 @@ int show_standard(const char *filter) {
         count++;
     }
     if (!filter || !strcmp(filter, "csv")) {
-        puts("use \"std/csv\"\ncsv_parse(input: str) -> [[str]]?\ncsv_encode(rows: [[str]]) -> str");
-        count += 2;
+        puts("use \"std/csv\"\ncsv_parse(input: str) -> [[str]]?\n"
+             "csv_next(input: str, offset: int) -> CsvRow?\ncsv_encode(rows: [[str]]) -> str");
+        count += 3;
     }
     if (!count) {
         fprintf(stderr, "cox: no library entry '%s'. Try 'cox std'.\n", filter);

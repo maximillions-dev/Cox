@@ -36,7 +36,7 @@ async function suite() {
                 '', 1, /export arguments must be int, float, bool or str/);
     const report = 'artist,seconds\r\nAzul,45.25\r\nLago,150.0\r\n"Rosa, Ana",90.0\r\n';
     await check({source: example('plays.cox')}, report);
-    await check({mode: 'test', source: example('plays.cox')}, /2 tests passed/);
+    await check({mode: 'test', source: example('plays.cox')}, /3 tests passed/);
     await check({source: example('count.cox'), stdin: 'A b A\nb c A\n'}, 'a\t3\nb\t2\nc\t1\n');
     await check({mode: 'eval', source: 'math.sqrt(stats.mean([1.0, 7.0]) or 0.0)'}, '2.0\n');
     await check({mode: 'eval', source: 'path.extension("music/take.wav")'}, 'wav\n');

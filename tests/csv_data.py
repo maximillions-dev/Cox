@@ -9,13 +9,31 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 
-PROGRAM = '''
+PROGRAM = r'''
 use "std/csv"
 
 // A user function named after a library group must not break this import.
 fn strings() -> int { return 42 }
 
+fn check_cursor() -> bool {
+    let input = "é,\"b\nc\"\r\n\nx,"
+    let first = csv_next(input, 0) or return false
+    assert(first.next == 10 && first.fields[0] == "é" && first.fields[1] == "b\nc")
+    let blank = csv_next(input, first.next) or return false
+    assert(blank.next == 11 && len(blank.fields) == 0)
+    let last = csv_next(input, blank.next) or return false
+    assert(last.next == len(input) && last.fields[1] == "")
+    for bad in [-1, last.next, last.next + 1] {
+        assert(match csv_next(input, bad) { some(_) => false, none => true })
+    }
+    // A later malformed record must not prevent reading the first one.
+    let broken = "ok\n\"unclosed"
+    let good = csv_next(broken, 0) or return false
+    return match csv_next(broken, good.next) { some(_) => false, none => true }
+}
+
 fn main() -> int {
+    assert(check_cursor())
     assert(strings() == 42)
     let path = get(args(), 0) or return 2
     let input = read(path) or return 3

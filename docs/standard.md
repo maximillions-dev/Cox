@@ -114,4 +114,23 @@ An absolute second argument replaces the first. The leading dot in a hidden file
 
 `csv_parse(input)` returns `[[str]]?`. One inner list represents a row. Commas separate fields. Double a quote inside a quoted field to escape it. CR, LF and CRLF end records outside quotes. Malformed quoting yields `none`. The reader leaves headers and column counts to the caller. Empty input produces zero rows, a blank line produces an empty row and `""` as CSV data represents one empty field.
 
-`csv_encode(rows)` returns a string with CRLF after every row. It quotes commas, quotes, line breaks and a single empty field. Both functions operate on full values in memory. For large line-oriented text files, prefer `line()` when quoted multiline records are unnecessary.
+`csv_encode(rows)` returns a string with CRLF after every row. It quotes commas, quotes, line breaks and a single empty field.
+
+To process one record at a time, call `csv_next(input, offset)` with a byte offset. It returns a `CsvRow?`. Each successful read gives you a list of `fields` and a `next` offset that advances past the entire record, including its line ending. Start at zero and use only the returned offsets.
+
+```cox
+use "std/csv"
+
+fn main() -> int {
+    let input = "Lago,120.5\r\n\"Rosa, Ana\",90\r\n"
+    var offset = 0
+    while offset < len(input) {
+        let row = csv_next(input, offset) or return 1
+        offset = row.next
+        if len(row.fields) == 2 { println(row.fields[0]) }
+    }
+    return 0
+}
+```
+
+The loop checks for the end of the input before reading, so `none` inside the loop indicates malformed data. Negative offsets and offsets at or beyond the end also give `none`. The [listening history example](../examples/plays.cox) keeps the input string and artist totals in memory and discards each row after use. For files with one record per physical line and no quoted newlines, `line()` can read stdin incrementally.

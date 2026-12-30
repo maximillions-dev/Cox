@@ -4,16 +4,20 @@ use "std/csv"
 
 const SAMPLE = "artist,seconds\nLago,120.5\n\"Rosa, Ana\",90\nLago,29.5\nAzul,45.25\n"
 
-fn totals(rows: [[str]]) -> map[float]? {
+fn totals(input: str) -> map[float]? {
+    let header = csv_next(input, 0)?
+    if len(header.fields) != 2 || header.fields[0] != "artist" || header.fields[1] != "seconds" {
+        return none
+    }
+
     var seconds: map[float] = {}
-    for i, row in rows {
-        if len(row) != 2 { return none }
-        if i == 0 {
-            if row[0] != "artist" || row[1] != "seconds" { return none }
-            continue
-        }
-        let artist = trim(row[0])
-        let duration = parse_float(trim(row[1]))?
+    var offset = header.next
+    while offset < len(input) {
+        let row = csv_next(input, offset)?
+        offset = row.next
+        if len(row.fields) != 2 { return none }
+        let artist = trim(row.fields[0])
+        let duration = parse_float(trim(row.fields[1]))?
         if artist == "" || duration < 0.0 { return none }
         seconds[artist] = (get(seconds, artist) or 0.0) + duration
     }
@@ -22,8 +26,7 @@ fn totals(rows: [[str]]) -> map[float]? {
 }
 
 fn report(input: str) -> str? {
-    let rows = csv_parse(input)?
-    let seconds = totals(rows)?
+    let seconds = totals(input)?
     var out = [["artist", "seconds"]]
     for artist in lists.sorted(keys(seconds)) {
         out = push(out, [artist, text(seconds[artist])])
@@ -54,7 +57,13 @@ test "repeated artists, a quoted comma and a fractional duration" {
     let result = report(SAMPLE) or ""
     assert(result == "artist,seconds\r\nAzul,45.25\r\nLago,150.0\r\n\"Rosa, Ana\",90.0\r\n")
 }
+test "quoted newlines stay in the artist and blank records fail" {
+    let input = "artist,seconds\r\n\"A\nB\",0.25\r\n\"A\nB\",1.5"
+    assert((report(input) or "") == "artist,seconds\r\n\"A\nB\",1.75\r\n")
+    assert((report(input + "\n\n") or "error") == "error")
+}
 test "malformed input fails without a partial report" {
+    assert((report("artist,seconds\nA,1.5\n\"broken") or "error") == "error")
     assert((report("artist,seconds\nA,15\nB,-1\n") or "error") == "error")
     assert((report("artist,seconds\nA,?\n") or "error") == "error")
     assert((report("artist,seconds\n\"x") or "error") == "error")
