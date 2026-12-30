@@ -4,6 +4,7 @@
 /bench/*.csv linguist-generated=true
 *.so binary
 /src/*_rt.h linguist-generated=true -diff
+/src/csv_source.h linguist-generated=true
 
 *.jar binary
 *.bat text eol=crlf

@@ -10,6 +10,7 @@ root = Path(__file__).resolve().parents[1]
 web = root / "web"
 examples = root / "examples"
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--check", action="store_true", help="compare without changing the checked-in page")
 parser.add_argument("engine", type=Path, nargs="?", default=root / "build/web/engine.js")
 options = parser.parse_args()
 
@@ -72,5 +73,10 @@ values = {
 page = re.sub(r"@@([A-Z]+)@@", lambda m: values[m.group(1)], read(web / "template.html"))
 assert "@@" not in page
 target = root / "playground.html"
-target.write_text(page, encoding="utf-8")
-print(f"Wrote {target.name} ({target.stat().st_size:,} bytes)")
+if options.check:
+    if not target.exists() or target.read_bytes() != page.encode("utf-8"):
+        parser.exit(1, "playground.html differs from the build. Run make playground with WASI SDK 35.\n")
+    print("Offline playground matches the current compiler, examples and UI")
+else:
+    target.write_bytes(page.encode("utf-8"))
+    print(f"Wrote {target.name} ({target.stat().st_size:,} bytes)")

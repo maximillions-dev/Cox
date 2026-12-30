@@ -2,11 +2,16 @@ name: Cox checks
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: cox-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   compiler:
@@ -30,12 +35,29 @@ jobs:
       - if: matrix.native == 1
         run: |
           make test-web
-          python3 tests/generative.py ./cox --rounds 250 --seed 192
+          # stress always covers the fixed seeds. Keep each larger batch replayable.
+          python3 tests/generative.py ./cox --rounds 250 --seed "$((192 + 250 * GITHUB_RUN_NUMBER))"
           make release
           PATH=/nonexistent ./build/release/cox build examples/shift.cox -o build/shift
           ./build/shift -250 < examples/sample.lrc
           make dist
           cd build/dist && sha256sum -c cox-*-SHA256SUMS.txt
+  playground:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Rebuild the offline playground with WASI SDK 35
+        run: |
+          sdk=wasi-sdk-35.0-x86_64-linux
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 "https://github.com/WebAssembly/wasi-sdk/releases/download/wasi-sdk-35/$sdk.tar.gz" -o sdk.tar.gz
+          echo '92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72  sdk.tar.gz' | sha256sum -c -
+          tar -xzf sdk.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          WASI_SDK_PATH="$RUNNER_TEMP/$sdk" make check-playground
   arm64:
     runs-on: ubuntu-latest
     timeout-minutes: 12
@@ -46,12 +68,7 @@ jobs:
       - run: |
           sudo apt-get update
           sudo apt-get install -y qemu-user
-          make
-          python3 tests/arm64.py ./cox --rounds 100 --stress
-          python3 tests/native_extra.py ./cox --arm64 --qemu qemu-aarch64
-          for suite in maps library float_ops float_io statistics_exact csv_data; do
-            python3 "tests/$suite.py" ./cox --arm64 --qemu qemu-aarch64
-          done
+          make test-arm64
           python3 android/tests/report.py
           (cd android/native && sha256sum -c SHA256SUMS)
   sanitizers:

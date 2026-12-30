@@ -7,7 +7,7 @@ HEADERS = src/front.h src/compiler.h src/ir.h src/runtime.h src/posix.h src/deci
 PREFIX ?= /usr/local
 NATIVE ?= $(if $(filter Linux-x86_64 Linux-aarch64,$(shell uname -s)-$(shell uname -m)),1,0)
 
-.PHONY: all clean test stress install portable release bench playground test-web dist
+.PHONY: all clean test stress verify test-arm64 install portable release bench playground check-playground test-web dist
 all: cox
 
 ifeq ($(NATIVE),1)
@@ -56,6 +56,16 @@ stress: cox
 	python3 tests/generative.py ./cox $(TEST_OPTS)
 	python3 tests/native_extra.py ./cox $(TEST_OPTS)
 
+# No network or SDK required. Node runs the compiler bundled in the HTML.
+verify: test stress test-web
+
+QEMU ?= qemu-aarch64
+test-arm64: cox
+	python3 tests/arm64.py ./cox --rounds 100 --stress --qemu "$(QEMU)"
+	@set -e; for suite in native_extra maps library float_ops float_io statistics_exact csv_data; do \
+	    python3 tests/$$suite.py ./cox --arm64 --qemu "$(QEMU)"; \
+	done
+
 install: cox
 	install -d $(DESTDIR)$(PREFIX)/bin
 	install -m 755 cox $(DESTDIR)$(PREFIX)/bin/cox
@@ -72,9 +82,10 @@ release: $(SOURCES) $(HEADERS)
 bench: release
 	python3 tools/bench.py build/release/cox
 
-playground:
+playground check-playground:
+	python3 tools/pack-std.py --check
 	sh web/build-wasm.sh
-	python3 web/pack.py
+	python3 web/pack.py $(if $(filter check-playground,$@),--check)
 
 test-web:
 	node web/wasm/test.cjs playground.html
