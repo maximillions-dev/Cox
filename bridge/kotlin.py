@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import platform
 import re
+import shlex
+import shutil
 import subprocess
 import tempfile
 
@@ -165,7 +167,13 @@ def build(opts):
     elif opts.target=='host':
         jdk=Path(os.environ['JAVA_HOME'])/'include'
         arch={'x86_64':'x86_64','aarch64':'arm64'}[platform.machine()]
-        platforms.append((arch,'host',[os.getenv('CC','cc'),'-I'+str(jdk),'-I'+str(jdk/'linux')]))
+        cc = os.getenv('CC', 'cc')
+        # Preserve a literal executable path with spaces. Otherwise allow
+        # compiler wrappers and quoted flags without invoking a shell.
+        command = [cc] if shutil.which(cc) else shlex.split(cc)
+        if not command or not command[0]:
+            raise ValueError('CC must name a C compiler')
+        platforms.append((arch,'host',[*command,'-I'+str(jdk),'-I'+str(jdk/'linux')]))
     opts.out.mkdir(parents=True,exist_ok=True)
     with tempfile.TemporaryDirectory(prefix='cox-build-',dir=opts.out) as tmp:
         stage=Path(tmp)

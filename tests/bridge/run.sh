@@ -12,7 +12,8 @@ fi
 python3 tests/bridge/negative.py "$COX"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/cox-jni.XXXXXXXX")
 trap 'rm -rf "$tmp"' EXIT
-python3 bridge/kotlin.py tests/bridge/math.cox --compiler "$COX" \
+# Exercise a multi-word compiler command by default, preserving caller overrides.
+CC="${CC-cc -Wall}" python3 bridge/kotlin.py tests/bridge/math.cox --compiler "$COX" \
     --package dev.cox.test --module MathCases --library cases --target host --out "$tmp"
 "${KOTLINC:-kotlinc}" "$tmp/kotlin/MathCases.kt" tests/bridge/Integration.kt \
     -include-runtime -d "$tmp/tests.jar"

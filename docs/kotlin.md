@@ -100,6 +100,8 @@ python3 bridge/kotlin.py compose/engine/tempo.cox --package dev.cox.pocket \
     --module Tempo --library tempo --target host --out build/jvm-tempo
 ```
 
+For `--target host`, the generator uses `cc` by default. Set `CC` to select a compiler or a wrapper with arguments, such as `CC='ccache clang -Wall'`. Quote paths containing spaces within the command. The generator passes arguments directly to the compiler without shell expansion.
+
 For manual Android builds, add the generated `kotlin` and `jniLibs` source directories and include `consumer-rules.pro` in your shrinking configuration. For desktop, compile the generated Kotlin with your code and add `-Djava.library.path=build/jvm-tempo/jniLibs/host` when launching Java. Pass `--target sources` to inspect generated code without an NDK, JDK or linker. Omit `--compose` for a plain Kotlin API.
 
 ## Contract and limits
