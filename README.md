@@ -1,25 +1,36 @@
-# <img src="web/mark.svg" width="42" alt=""> cox
+![Cox — small language, native code](docs/banner.svg)
 
-Cox is a small statically typed language for command-line tools and native libraries. Write a program, run it in the VM, then compile the same file to a standalone Linux executable for x86-64 or ARM64. The compiler includes both instruction encoders and both Linux runtimes.
+Cox is a small, statically typed programming language for command-line tools and native libraries. Its compiler is written in C, with a bytecode VM and direct x86-64 and ARM64 machine-code generation. It does not use Rust, LLVM or an external assembler to compile standalone programs.
 
-**0.6.0-dev · experimental**  [Language](docs/language.md) · [Standard library](docs/standard.md) · [Offline playground](playground.html) · [Kotlin and Compose](docs/kotlin.md) · [Measurements](docs/footprint.md)
+[Language guide](docs/language.md) · [Standard library](docs/standard.md) · [Offline playground](playground.html) · [Kotlin and Compose](docs/kotlin.md) · [Benchmarks](docs/footprint.md)
 
-## First run
+**0.6.0-dev** · Experimental · [MIT license](LICENSE)
 
-On Linux x86-64 or ARM64, install GNU Make and a C11 compiler with the system ELF headers. Run from the project root.
+## Hello, Cox
+
+```cox
+fn main() {
+    let name = get(args(), 0) or "world"
+    println("Hello, ", name, "!")
+}
+```
+
+Save as `hello.cox`. On Linux x86-64 or ARM64, with GNU Make, a C11 compiler and system ELF headers installed, run these commands from the Cox checkout.
 
 ```sh
 make
-./cox new first.cox
-./cox run first.cox Ada
-./cox test first.cox
+./cox run hello.cox Motion
+./cox build hello.cox -o hello
+./hello Motion
 ```
 
-You should see `Hello, Ada!` and one passing test. Open `first.cox` and change the greeting. The test will show you whether the new text matches the expectation.
+Both executions print `Hello, Motion!`. The VM compiles and runs immediately, while `build` writes a standalone ELF executable.
 
-On other POSIX systems, try `make NATIVE=0 CC=clang` for the VM. On a phone, download [playground.html](playground.html) and open it locally. The [browser version](web/README.md) includes the compiler, example programs and tests. It works offline.
+On other POSIX systems (including macOS), try `make NATIVE=0 CC=clang` for the VM. For a no-install option, download [playground.html](playground.html) from GitHub using **Download raw file**, then open it in a modern browser. The compiler and examples are embedded in the page and work offline.
 
-## Count words in a stream
+## Small tools, real programs
+
+Count words from standard input with a map, optional values and a loop.
 
 ```cox
 fn main() {
@@ -36,46 +47,46 @@ fn main() {
 }
 ```
 
-This is [count.cox](examples/count.cox). Run it in the VM and as a standalone executable.
-
 ```sh
 printf 'Blue green BLUE\n' | ./cox run examples/count.cox
-./cox build examples/count.cox -o count
-printf 'Blue green BLUE\n' | ./count
 ```
 
-Both print `blue` with a count of 2, then `green` with a count of 1. A map keeps first-insertion order. `get` returns an optional value, and `or 0` supplies the starting count. The program holds one line and the distinct words, so the amount of memory depends on the vocabulary.
-
-## Process a listening history
-
-[plays.cox](examples/plays.cox) totals fractional playback times by artist. It keeps the input string in memory, parses one CSV record at a time and sorts the report. The [CSV parser](std/csv.cox) is written in Cox.
-
-```sh
-./cox run examples/plays.cox
-./cox test examples/plays.cox
-./cox std csv
+```text
+blue    2
+green   1
 ```
 
-Run the first command with a CSV path to use your own file. The first line must be `artist,seconds`. Quoted commas and multiline names work. An invalid record stops the program before it prints a partial report.
+Maps preserve insertion order, optional values can use `or` for defaults or early exits, and the program stores a line at a time plus the distinct words.
 
-## Build for either CPU
+- [Listening report](examples/plays.cox) — parse CSV, aggregate fractional playback times and sort results.
+- [Timestamp shift](examples/shift.cox) — adjust LRC lyric timestamps from a pipe.
+- [Integer sum](examples/sum.cox) — filter and add command-line arguments.
 
-Once built, the CLI needs no external assembler, linker, package manager or network to produce a standalone executable.
+Use `./cox new first.cox` to scaffold a program with a test, `./cox test first.cox` to run its tests, and `./cox std` to explore the built-in functions offline. See [more examples](examples/README.md).
+
+## Targets and interoperability
 
 ```sh
-./cox build --target arm64 examples/hello.cox -o hello-arm
 ./cox build --target x86_64 examples/hello.cox -o hello-x86
-./cox build examples/hello.cox -o hello
-./hello Motion
+./cox build --target arm64 examples/hello.cox -o hello-arm
 ```
 
-The last command prints `Hello, Motion!`. The default target matches the compiler host. Use `cox run` for immediate execution in the VM. Use `cox build --object` to generate an ELF object for a platform linker. For Android, the [Kotlin bridge](docs/kotlin.md) links native objects with the NDK.
+The default target is the compiler host. Both Linux code generators and runtimes are included in a native-enabled compiler. No external assembler, linker, package manager or network is required for standalone ELF output. Use `--object` to generate an ELF object for a platform linker.
 
-## Call Cox from Jetpack Compose
+| Target | Support |
+| --- | --- |
+| Linux x86-64 / ARM64 | VM, native executables and ELF objects |
+| macOS / other POSIX | Portable VM build; no native Mach-O output |
+| Android ARM64 / x86-64 | Kotlin JNI bridge using the NDK |
+| Browser | Offline WebAssembly compiler and VM |
 
-[<img src="compose/tempo.png" alt="Cox Tempo tap pad and note durations on Android" align="right" width="178">](compose/README.md)
+The [native compiler guide](docs/native.md) explains runtime selection and code generation, and the [ARM64 guide](docs/arm.md) covers cross-compiling and testing.
 
-Declare a function in a Cox module. The compiler checks what crosses the language boundary.
+### Kotlin and Jetpack Compose
+
+[<img src="compose/tempo.png" alt="Cox Tempo app on Android" align="right" width="170">](compose/README.md)
+
+Define a native calculation in Cox:
 
 ```cox
 export fn quarter(bpm: int) -> int {
@@ -84,21 +95,35 @@ export fn quarter(bpm: int) -> int {
 }
 ```
 
-In a Kotlin project with the bridge configured as `Tempo`, call `Tempo.quarter(120L)` to get `500L`. In a composable, `rememberTempoQuarter(bpm)` recalculates when the input changes. The compiler emits native objects. Gradle builds the Kotlin API, JNI glue and Android shared libraries.
+With the [Kotlin bridge](docs/kotlin.md) configured as `Tempo`, call `Tempo.quarter(120L)` for the result `500L`, or use the generated `rememberTempoQuarter(bpm)` in a composable.
 
-The [Cox Tempo app](compose/README.md) uses this pattern for tap measurements and note lengths. Try it in Android Studio or open `tempo.cox` in the [offline playground](playground.html). See the [Kotlin guide](docs/kotlin.md) for Gradle, supported types and limitations.
+The bridge generates a typed Kotlin API, JNI glue and native objects. Gradle links and packages the native libraries. Keep UI, state and Android services in Kotlin. Cox cannot import arbitrary Kotlin libraries or declare Compose UI directly.
 
 <br clear="right">
 
-## Scope and measurements
+## Footprint
 
-The compiler is written in C. Values use reference counting and collections copy on write. Maps have string keys. Floats are finite binary64 values. There is no package registry, task scheduler or general foreign import mechanism. Run trusted code only. The CLI can read local files.
+Recorded Linux x86-64 measurements from the **0.5.0 release**, including startup and I/O.
 
-The Linux x86-64 CLI built with GCC 14.2 measured 166,856 bytes. The [measurement notes](docs/footprint.md) include file sizes, sample inputs and peak memory estimates. The [Android benchmark](android/README.md) uses Cox 0.3.0. Its results describe that older compiler.
+| Program | Native ELF | VM (median) | Native (median) | VM sampled RSS | Native sampled RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Hello | 6,356 B | 0.843 ms | 0.321 ms | 956 KiB | 40 KiB |
+| Word count (100k words) | 15,440 B | 23.872 ms | 14.280 ms | 956 KiB | 56 KiB |
 
-## Where to go next
+The complete x86-64 CLI was 166,856 bytes, including both CPU backends. RSS is a sampled peak and can miss brief allocations. These results describe one release build on a shared Linux host, not expected timings on every device or a comparison against Rust.
 
-- [Learn the language](docs/language.md) or [browse examples](examples/README.md). Run `./cox std` for the offline function index.
-- [Inspect generated code](docs/native.md) and [run on ARM64](docs/arm.md).
-- [Set up an editor](editors/README.md) or [install the CLI](docs/cli.md).
-- [Run the tests and contribute](CONTRIBUTING.md). [Release notes](CHANGELOG.md) · [MIT license](LICENSE)
+[Full measurements, current CSV memory improvements and reproducible methodology](docs/footprint.md) · [Older Android benchmark (0.3.0)](android/README.md)
+
+## Project status
+
+Cox has built-in integers, finite binary64 floats, strings, lists, maps with string keys, records, enums, optional values and a standard library. Memory management uses reference counting and copy-on-write collections.
+
+This is an experimental language. There is no package registry, task scheduler or general foreign import mechanism. The VM CLI can read local files; run trusted code only.
+
+To develop Cox, install Python 3 and Node.js alongside the C toolchain.
+
+```sh
+make verify
+```
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for testing and cross-target checks, [editor setup](editors/README.md) for syntax support, [CLI reference](docs/cli.md) for installation and commands, and [CHANGELOG.md](CHANGELOG.md) for release history.
