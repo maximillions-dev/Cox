@@ -1,4 +1,4 @@
-# Cox 0.5 language reference
+# Cox language reference
 
 Cox programs are plain text files with the `.cox` extension. This guide describes the behavior of the included compiler. The examples below are complete programs unless marked as fragments.
 
@@ -199,6 +199,32 @@ fn main() {
 ```
 
 See [events.cox](../examples/events.cox) for a command decoder with nested matches and an embedded test.
+
+### Handle every event
+
+```cox
+enum Event { Play(str), Seek(int), Pause }
+
+fn describe(event: Event) -> str {
+    return match event {
+        Play(title) => "Playing " + title,
+        Seek(ms) => "Jump to " + text(ms) + " ms",
+        Pause => "Paused",
+    }
+}
+
+fn main() {
+    for event in [Event.Play("Farol"), Event.Seek(1500), Event.Pause] {
+        event |> describe() |> println()
+    }
+}
+
+test "pause has a label" {
+    assert(describe(Event.Pause) == "Paused")
+}
+```
+
+Add `Stop` to `Event`. The compiler points to the incomplete match and names the missing case. [Try the full decoder](../examples/events.cox).
 
 ## Functions and expressions
 

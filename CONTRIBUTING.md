@@ -14,7 +14,7 @@ make stress
 ./cox ir examples/events.cox
 ```
 
-For just the VM, use `make NATIVE=0 test stress`. When changing compilers or compilation flags, start from a fresh checkout or run `make clean`. That target deletes the local `cox` executable and `build/`. Keep personal files outside those paths.
+With Node.js 20 or newer, `make verify` runs both suites above and tests the checked-in WebAssembly playground. It needs no SDK or package downloads. For just the VM, use `make NATIVE=0 test stress`. When changing compilers or compilation flags, start from a fresh checkout or run `make clean`. That target deletes the local `cox` executable and `build/`. Keep personal files outside those paths.
 
 ## Where to look
 
@@ -44,6 +44,8 @@ The [function index](src/standard.def) drives offline help and library identifie
 
 ### More thorough checks
 
+Every CI run tests fixed cases and a new group of generated programs. To replay a single failing seed, pass its printed number with `--rounds 1`. Use `make test-arm64` on Linux with QEMU user mode installed. Set `QEMU=/path/to/qemu-aarch64` if it is outside your PATH. To compare the offline page with a fresh build, set `WASI_SDK_PATH` to WASI SDK 35 and run `make check-playground`.
+
 ```sh
 python3 tests/generative.py ./cox --seed 192 --rounds 250
 make test-web
@@ -72,6 +74,6 @@ These sanitizers cover the host compiler and VM. Native behavior is checked by e
 
 On Linux x86-64, `make dist` builds an archive from a clean Git checkout into `build/dist/`. It includes source, the native CLI, the offline playground and a checksum manifest. The binary archive includes the full source tree and MIT license.
 
-Run `python3 tools/release.py --arm64 --bundle` to include the [Zig cross-build](docs/arm.md) and a Git bundle. The bundle option expects `main` and the version tag to point to the current commit. Only share a bundle from a repository whose history and tags are appropriate to distribute. Verify with `sha256sum -c cox-0.5.0-SHA256SUMS.txt` in that directory.
+Run `python3 tools/release.py --arm64 --bundle` to include the [Zig cross-build](docs/arm.md) and a Git bundle. The bundle option expects `main` and the version tag to point to the current commit. It includes their history and excludes other tags. Verify the version's manifest in that directory with `sha256sum -c cox-VERSION-SHA256SUMS.txt`, replacing `VERSION` with the value from `./cox --version`.
 
 Contributions are distributed under the [MIT license](LICENSE).

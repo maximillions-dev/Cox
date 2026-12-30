@@ -1,5 +1,12 @@
 # Release notes
 
+## Unreleased
+
+- Read a CSV record with `csv_next(input, offset)`. The [listening report](examples/plays.cox) now drops each row after adding its duration to the running total. The [memory comparison](docs/footprint.md) uses the same 50,000 input rows on both versions.
+- Suggest the qualified function name if a library call has a missing or incorrect namespace. For example, `lines(s)` now suggests `strings.lines(s)`.
+- Exit with an error when redirected CLI output fails, including a failed final write of the JSON from `cox exports`.
+- Add `make verify`, `make test-arm64` and `make check-playground`. Release packages now carry a versioned playground filename.
+
 ## 0.5.0
 
 - Add finite binary64 `float` values, decimal exponents, explicit numeric conversions, checked arithmetic and Kotlin `Double` exports. Float arithmetic emits SSE2 and AArch64 instructions.

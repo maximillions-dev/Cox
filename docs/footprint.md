@@ -1,8 +1,23 @@
-# Cox 0.5.0 on Linux x86-64
+# Cox on Linux x86-64
+
+## Reading one record at a time
+
+The [listening report](../examples/plays.cox) reads 50,000 CSV records for 500 artists and prints their sorted totals. In 0.5.0 it parsed every record before doing any arithmetic. The development version calls `csv_next` and releases each parsed record after updating the artist's total. It still holds the entire input string. Memory also grows with the number of distinct artists and the largest record.
+
+| Version | VM sampled peak RSS | Native sampled peak RSS | Native executable |
+| --- | ---: | ---: | ---: |
+| 0.5.0 | 9,480 KiB | 10,400 KiB | 24,272 bytes |
+| 0.6.0-dev | 2,080 KiB | 944 KiB | 24,528 bytes |
+
+Both runs used GCC 14.2 on the same shared Linux host reporting an Intel Xeon Platinum 8573C. Each value is the median of five sampled maxima. The driver checked every byte of output. These samples can miss short peaks. Host load varied, so this comparison makes no claim about speed.
+
+Use the [commands below](#reproduce) in each checkout. In a Git clone, `git worktree add --detach ../cox-baseline v0.5.0` creates a separate directory for the original release.
+
+## 0.5.0 release measurements
 
 These measurements describe one build on a shared Linux host reporting an AMD EPYC 9V74. They include subprocess startup and I/O. They do not predict speed on a phone or establish a ranking against other languages.
 
-## Files on disk
+### Files on disk
 
 | File | 0.4.0 | 0.5.0 |
 | --- | ---: | ---: |
@@ -13,7 +28,7 @@ These measurements describe one build on a shared Linux host reporting an AMD EP
 
 The x86-64 CLI grew by 65,632 bytes. It carries the VM, the front end, both CPU encoders, the CSV module, offline help and two runtime images per architecture. Reachability analysis selects the smaller image for programs using only the original primitives. A program using maps, float operations or a dotted library call includes the larger runtime. It currently includes those features together. See [the native compiler](native.md).
 
-## Measured examples
+### Measured examples
 
 The table reports median elapsed milliseconds over 15 runs after three warmups per command. Each row uses the release compiler. **VM** includes compilation. **Native** runs an already-built executable. **Build** includes writing a fresh executable or replacing the prior output. Every run checks output. In five separate runs a Linux sampler reads `/proc/PID/smaps_rollup` and keeps the maximum RSS observed in each run. The table reports the median of those five maxima in KiB.
 

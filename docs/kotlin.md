@@ -1,6 +1,6 @@
 # Use Cox in a Kotlin app
 
-The Kotlin bridge in Cox 0.5.0 is experimental. Use a Cox library for pure calculations. Keep controls, state, coroutines, files and Android services in Kotlin. The same library runs in a plain Linux JVM or an Android app. Jetpack Compose support is optional.
+The Kotlin bridge is experimental. Use a Cox library for pure calculations. Keep controls, state, coroutines, files and Android services in Kotlin. The same library runs in a plain Linux JVM or an Android app. Jetpack Compose support is optional.
 
 ## Write a library
 

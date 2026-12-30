@@ -39,6 +39,8 @@ memory and 128 KiB of captured output. Imported files on your computer are
 inaccessible. The timestamp example inlines its helper file to remain portable.
 Use the CLI to work on multi-file projects or to build native executables.
 
+[![Cox playground running the playlist example with four tracks, editable input and a total duration](../docs/playground.png)](../playground.html)
+
 ## Development
 
 Edit the template, stylesheet, script, or [WASI host](wasm/README.md) here.
@@ -55,3 +57,5 @@ For optional browser tests, use a development environment with Playwright
 and its Chromium browser installed, and run `node web/browser.cjs`. Set
 `CHROMIUM` to use an existing compatible Chromium executable. Set
 `COX_SCREENSHOT=docs/playground.png` to refresh the README screenshot.
+
+Run `make check-playground` with WASI SDK 35 to compare a fresh build to the checked-in file without overwriting it.

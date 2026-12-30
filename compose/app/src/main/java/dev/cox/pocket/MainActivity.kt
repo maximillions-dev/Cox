@@ -300,7 +300,7 @@ private fun About(close: () -> Unit) {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Text("Tap along at 30–300 BPM. Cox averages up to eight intervals and trims the extremes after five. Pause for two seconds to start a new count.")
                 Text("Select a rhythm and tap a note to copy its duration in milliseconds. Your last tempo and rhythm stay on this device.")
-                Text("Cox 0.5.0  ·  " + Build.SUPPORTED_64_BIT_ABIS.firstOrNull(), color = Lime,
+                Text("Cox native  ·  " + Build.SUPPORTED_64_BIT_ABIS.firstOrNull(), color = Lime,
                     fontWeight = FontWeight.Bold)
                 Text("Jetpack Compose draws this screen. The tap, adjust and delays functions run as native Cox code through generated Kotlin bindings.")
             }
