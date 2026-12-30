@@ -1,6 +1,6 @@
 # Cox language reference
 
-Cox programs are plain text files with the `.cox` extension. This guide describes the behavior of the included compiler. The examples below are complete programs unless marked as fragments.
+Cox programs are plain text files with the `.cox` extension. The compiler ignores one optional UTF-8 byte order mark at the start of each source file, including imports and source read from stdin. The first character after the mark is column 1. This guide describes the behavior of the included compiler. The examples below are complete programs unless marked as fragments.
 
 ## First program
 

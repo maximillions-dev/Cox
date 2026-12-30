@@ -166,6 +166,8 @@ uint64_t *decode(Token *t) {
 }
 
 static void lex(Source *file) {
+    // Exclude one UTF-8 byte order mark from both tokens and diagnostic columns.
+    if (!strncmp(file->text, "\xef\xbb\xbf", 3)) file->text += 3;
     const char *p = file->text;
     int n = 0, cap = 0;
     uint32_t line = 1;

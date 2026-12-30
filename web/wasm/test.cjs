@@ -24,6 +24,8 @@ async function check(input, expected, code = 0, error = '') {
 async function suite() {
     const hello = {source: example('hello.cox')};
     await check(hello, 'Hello, world!\n');
+    await check({source: '\uFEFFuse "lib.cox"\nfn main() { print(label()) }',
+                 files: {'lib.cox': '\uFEFFfn label() -> str { return "\uFEFFok" }'}}, '\uFEFFok');
     await check({filename: '-', source: 'fn main() { println(line() or "eof") }', stdin: 'ok'}, 'ok\n');
     await check({...hello, args: ['Olá, 世界']}, 'Hello, Olá, 世界!\n');
     await check({...hello, mode: 'ir'}, /main\/0.*\[entry\]/);

@@ -285,6 +285,18 @@ def diagnostics():
 
 
 def cli():
+    # A UTF-8 signature belongs to the source, not to column one or to
+    # the program's data. Check each source independently, including imports.
+    bom = b"\xef\xbb\xbf"
+    (directory / "marked.cox").write_bytes(bom + b'fn answer() -> int { return 42 }\r\n')
+    check_program('\ufeffuse "marked.cox"\r\nfn main() { println("\ufeff", answer()) }',
+                  bom + b"42\n")
+    run([cox, "run", "-"], text=bom + b"fn main() { println(42) }", out=b"42\n")
+    error = run([cox, "check", "-"], text=b"@", status=1, err=None).stderr
+    run([cox, "check", "-"], text=bom + b"@", status=1, err=error)
+    for prefix in (bom[:1], bom[:2], bom + bom, b" " + bom):
+        run([cox, "check", "-"], text=prefix + b"fn main() {}", status=1, err=None)
+
     start = directory / "starter.cox"
     run([cox, "new", start])
     original = start.read_bytes()
