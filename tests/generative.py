@@ -48,6 +48,45 @@ def literal(data):
     return '"' + "".join(f"\\x{c:02x}" for c in data) + '"'
 
 
+def map_snapshot(rng, src, expected):
+    # Exact eighths keep the oracle independent of decimal rounding. Overwrite
+    # a future row on the first iteration, then remove each visited key.
+    original = {}
+    src.append("    var rows: map[[float?]] = {}")
+    for i in range(rng.randint(3, 8)):
+        row = [None] + [rng.randint(-128, 128) / 8 for _ in range(rng.randint(1, 4))]
+        rng.shuffle(row)
+        original[str(i)] = row
+        items = ", ".join("none" if x is None else f"some({x})" for x in row)
+        src.append(f'    rows["{i}"] = [{items}]')
+    target = str(rng.randrange(1, len(original)))
+    delta = rng.randint(1, 16) / 8
+    src.append(f"""    let snapshot = rows
+    for key, samples in rows {{
+        var row = samples
+        row[0] = some((row[0] or 0.0) + {delta})
+        rows = remove(rows, key)
+        rows["{target}"] = row
+        rows[key + "!"] = row
+    }}
+    for table in [snapshot, rows] {{
+        for key, samples in table {{
+            for sample in samples {{ println(key, ":", sample or -999.0) }}
+        }}
+    }}""")
+    changed = original.copy()
+    for key, samples in original.items():
+        row = samples.copy()
+        row[0] = (0.0 if row[0] is None else row[0]) + delta
+        del changed[key]
+        changed[target] = row
+        changed[key + "!"] = row
+    for table in (original, changed):
+        for key, samples in table.items():
+            for x in samples:
+                expected.extend(f"{key}:{x if x is not None else -999.0}\n".encode())
+
+
 def program(seed):
     rng = random.Random(seed)
     src = ["""fn identity(n: int) -> int { return n }
@@ -111,6 +150,7 @@ fn main() {"""]
         show(f'contains({literal(data)}, {literal(sep)})', b"true" if sep in data else b"false")
         start, end = sorted(rng.choices(range(len(data) + 1), k=2))
         show(f'slice({literal(data)}, {start}, {end}) |> trim()', data[start:end].strip())
+    map_snapshot(rng, src, expected)
     src.append("}")
     return "\n".join(src) + "\n", bytes(expected)
 
