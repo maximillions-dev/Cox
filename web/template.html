@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101212">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; worker-src blob:; img-src data:">
+<title>Cox · Playground</title>
+<link rel="icon" href="data:image/svg+xml;base64,@@ICON@@">
+<style>@@STYLE@@</style>
+</head>
+<body>
+<svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="saveIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+<symbol id="runIcon" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M5 4a1 1 0 0 1 1.6-1L21 11a1.15 1.15 0 0 1 0 2L6.6 21A1 1 0 0 1 5 20Z"/></symbol>
+<symbol id="stopIcon" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" fill="currentColor"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H5a2 2 0 0 0-2 2v10h2"/></symbol>
+<symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></symbol>
+<symbol id="chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="fileIcon" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H5V2h1m7 0v6h6m-8 4-2 2 2 2m3-4 2 2-2 2"/></symbol>
+<symbol id="termIcon" viewBox="0 0 24 24"><path d="m3 6 6 6-6 6m10 0h8"/></symbol>
+<symbol id="inIcon" viewBox="0 0 24 24"><path d="M3 5h18M3 11h12M3 17h7m4 0h7m-3-3 3 3-3 3"/></symbol>
+<symbol id="folderIcon" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h6a2 2 0 0 1 2 2v2M3 6v13h16l3-8H6l-3 8"/></symbol>
+</svg>
+<div class="app">
+<header>
+  <div class="brand"><span aria-hidden="true">@@LOGO@@</span>cox</div>
+  <h1>Playground</h1><span id="version">v@@VERSION@@</span>
+  <div class="spacer"></div>
+  <button id="open" title="Open a local source file" aria-label="Open local file"><svg><use href="#folderIcon"/></svg><span>Open</span></button>
+  <input id="file" type="file" accept=".cox,.txt,text/plain" hidden>
+  <button id="save" title="Download source (Ctrl+S)" aria-label="Save source file"><svg><use href="#saveIcon"/></svg><span>Save</span></button>
+  <button id="run" title="Run (Ctrl+Enter)" aria-keyshortcuts="Control+Enter Meta+Enter"><svg><use id="runGlyph" href="#runIcon"/></svg><span>Run</span><kbd>Ctrl ↵</kbd></button>
+</header>
+<main>
+  <section class="source" aria-label="Source editor">
+    <div class="bar">
+      <div class="pick">
+        <svg><use href="#fileIcon"/></svg>
+        <select id="sample" aria-label="Examples" title="Switch examples. Your edits stay here until the page closes."></select>
+        <svg><use href="#chevron"/></svg>
+      </div>
+      <span id="draft" hidden>Edited</span>
+      <div class="spacer"></div>
+      <button class="icon" id="reset" title="Restore this example" aria-label="Restore example"><svg><use href="#resetIcon"/></svg></button>
+      <button class="icon" id="copy" title="Copy source" aria-label="Copy source"><svg><use href="#copyIcon"/></svg></button>
+    </div>
+    <div id="edit">
+      <div class="numbers" aria-hidden="true"><pre id="lines"></pre></div>
+      <div class="layer"><pre id="paint" aria-hidden="true"></pre></div>
+      <textarea id="code" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" aria-label="Cox source code"></textarea>
+    </div>
+    <div class="bottom">
+      <span id="cursor">Ln 1, Col 1</span>
+      <div class="spacer"></div>
+      <span class="kind">Mode</span>
+      <div class="pick type">
+        <select id="mode" aria-label="Source mode"><option value="run">Program</option><option value="each">Line filter</option><option value="eval">Expression</option></select>
+        <svg><use href="#chevron"/></svg>
+      </div>
+    </div>
+  </section>
+  <section class="input" aria-label="Program input">
+    <div class="bar"><svg class="glyph"><use href="#inIcon"/></svg><h2>Input</h2><div class="spacer"></div><span class="micro">stdin</span></div>
+    <textarea id="stdin" aria-label="Standard input" placeholder="Type or paste standard input…" spellcheck="false" autocapitalize="off" wrap="off"></textarea>
+    <label id="argbox">Arguments<input id="args" placeholder="Space separated" spellcheck="false" autocomplete="off" autocapitalize="off" title="Separate arguments with spaces. Quote values containing spaces."></label>
+  </section>
+  <section class="output" aria-label="Program output">
+    <div class="bar">
+      <svg class="glyph"><use href="#termIcon"/></svg>
+      <nav aria-label="Compiler actions">
+        <button data-action="run" aria-pressed="true">Output</button>
+        <button data-action="test" aria-pressed="false">Tests</button>
+        <button data-action="check" aria-pressed="false">Check</button>
+        <button data-action="exports" aria-pressed="false" title="Show the exported interface as JSON">Exports</button>
+        <button data-action="ir" aria-pressed="false" title="Show intermediate representation">IR</button>
+      </nav>
+      <div class="spacer"></div>
+      <button class="icon" id="copyOut" title="Copy output" aria-label="Copy output"><svg><use href="#copyIcon"/></svg></button>
+    </div>
+    <div id="console" tabindex="0" role="region" aria-label="Results"><pre id="out"></pre><pre id="err"></pre><span id="hint"></span></div>
+    <div class="bottom"><span id="status" aria-live="polite"></span><button id="jump" hidden>Go to error</button><div class="spacer"></div><span id="time"></span></div>
+  </section>
+</main>
+<footer><svg class="glyph"><use href="#termIcon"/></svg><code id="command"></code><button class="icon" id="copyCmd" title="Copy terminal command" aria-label="Copy terminal command"><svg><use href="#copyIcon"/></svg></button>
+<div class="spacer"></div><span class="engine"><i></i> WebAssembly · Offline</span></footer>
+</div>
+<div id="notice" role="status" hidden></div>
+<script>
+const engine = @@ENGINE@@;
+const samples = @@SAMPLES@@;
+@@SCRIPT@@
+</script>
+</body>
+</html>

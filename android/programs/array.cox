@@ -1,0 +1,12 @@
+fn main() {
+    let n = 200_000
+    var a = repeat(0, n)
+    for i in 0..n {
+        a[i] = (i * 17 + 3) % 1000003
+    }
+    var total = 0
+    for i in 0..n {
+        total += a[(i * 8191) % n]
+    }
+    println(total)
+}

@@ -1,0 +1,7 @@
+// Sum all valid integer arguments. Skip tokens that aren't numbers.
+fn main() {
+    let numbers = [for s in args() => s |> trim() |> parse_int() or continue]
+    var total = 0
+    for n in numbers { total += n }
+    println(total)
+}

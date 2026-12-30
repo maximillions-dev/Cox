@@ -1,0 +1,36 @@
+// Turn text commands into typed events. Adding an event also means
+// handling it in describe(), or the compiler points out the missing arm.
+enum Event { Play(str), Seek(int), Pause, Unknown(str) }
+
+fn decode(input: str) -> Event {
+    let parts = split(trim(input), " ")
+    let tail = get(parts, 1) or ""
+    return match parts[0] {
+        "play" => Event.Play(tail),
+        "seek" => match parse_int(tail) {
+            some(n) => Event.Seek(n),
+            none => Event.Unknown(input),
+        },
+        "pause" => Event.Pause,
+        _ => Event.Unknown(input),
+    }
+}
+
+fn describe(event: Event) -> str {
+    return match event {
+        Play(title) => "Playing " + title,
+        Seek(ms) => "Jump to " + text(ms) + " ms",
+        Pause => "Paused",
+        Unknown(raw) => "Invalid command: " + raw,
+    }
+}
+
+fn main() {
+    for row in ["play Farol", "seek 1500", "pause", "seek ?"] {
+        row |> decode() |> describe() |> println()
+    }
+}
+
+test "a bad seek stays visible" {
+    assert(describe(decode("seek ?")) == "Invalid command: seek ?")
+}

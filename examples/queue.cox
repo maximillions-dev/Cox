@@ -1,0 +1,22 @@
+// Queue length from a stream of tracks
+fn duration(sec: int) -> str {
+    return text(sec / 60) + "m " + text(sec % 60) + "s"
+}
+
+fn main() {
+    var total = 0
+    while true {
+        let row = line() or break
+        let fields = split(row, " | ")
+        let sec = parse_int(fields[0]) or continue
+        let song = get(fields, 1) or continue
+        if sec < 0 { continue }
+        total += sec
+        println(duration(sec), "   ", song)
+    }
+    println("\nTotal   ", duration(total))
+}
+
+test "cross a minute" {
+    assert(duration(61) == "1m 1s")
+}

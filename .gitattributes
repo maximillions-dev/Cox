@@ -1,0 +1,9 @@
+* text=auto eol=lf
+*.png binary
+/playground.html linguist-generated=true -diff
+/bench/*.csv linguist-generated=true
+*.so binary
+/src/*_rt.h linguist-generated=true -diff
+
+*.jar binary
+*.bat text eol=crlf

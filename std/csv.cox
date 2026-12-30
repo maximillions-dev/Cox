@@ -1,0 +1,82 @@
+// Comma-separated bytes. A blank line is an empty row. The one-field row
+// containing an empty string is written as two quotes, so both round-trip.
+fn csv_parse(input: str) -> [[str]]? {
+    let quote = 34
+    let comma = 44
+    let cr = 13
+    let lf = 10
+    var rows: [[str]] = []
+    var row: [str] = []
+    let n = len(input)
+    var i = 0
+
+    // A comma can start an empty final field even at end of input.
+    while i < n || len(row) > 0 {
+        if len(row) > 0 || (input[i] != cr && input[i] != lf) {
+            var field = ""
+            if i < n && input[i] == quote {
+                i += 1
+                var start = i
+                while true {
+                    while i < n && input[i] != quote { i += 1 }
+                    if i == n { return none }
+                    if i + 1 == n || input[i + 1] != quote {
+                        field = field + slice(input, start, i)
+                        i += 1
+                        break
+                    }
+                    // A pair of quotes contributes one literal quote.
+                    field = field + slice(input, start, i + 1)
+                    i += 2
+                    start = i
+                }
+            } else {
+                let start = i
+                while i < n {
+                    let b = input[i]
+                    if b == comma || b == cr || b == lf { break }
+                    if b == quote { return none }
+                    i += 1
+                }
+                field = slice(input, start, i)
+            }
+            row = push(row, field)
+            if i < n && input[i] == comma {
+                i += 1
+                continue
+            }
+        }
+        // Only a record terminator or EOF can follow a completed field.
+        if i < n {
+            if input[i] == cr {
+                i += 1
+                if i < n && input[i] == lf { i += 1 }
+            } else if input[i] == lf {
+                i += 1
+            } else { return none }
+        }
+        rows = push(rows, row)
+        row = []
+    }
+    return some(rows)
+}
+
+fn csv_encode(rows: [[str]]) -> str {
+    if len(rows) == 0 { return "" }
+    var lines: [str] = []
+    for row in rows {
+        var fields: [str] = []
+        for field in row {
+            if contains(field, "\"") {
+                let escaped = field |> strings.replace("\"", "\"\"")
+                fields = push(fields, "\"" + escaped + "\"")
+            } else if (len(row) == 1 && field == "") || contains(field, ",") ||
+                      contains(field, "\r") || contains(field, "\n") {
+                fields = push(fields, "\"" + field + "\"")
+            } else { fields = push(fields, field) }
+        }
+        lines = push(lines, join(fields, ","))
+    }
+    lines = push(lines, "")
+    return join(lines, "\r\n")
+}

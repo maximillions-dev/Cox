@@ -1,0 +1,12 @@
+// Filter standard input while keeping the original line numbers.
+fn main() {
+    let needle = get(args(), 0) or ""
+    var number = 0
+    while true {
+        let row = line() or break
+        number += 1
+        if contains(row, needle) {
+            println(number, ": ", row)
+        }
+    }
+}

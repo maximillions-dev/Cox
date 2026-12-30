@@ -1,0 +1,77 @@
+// Shift leading LRC timestamps by a signed number of milliseconds.
+// Example: ./cox run examples/shift.cox -250 < song.lrc > earlier.lrc
+use "lib/clock.cox"
+
+const OPEN = 91    // [
+const CLOSE = 93   // ]
+
+fn milliseconds(tag: str) -> int? {
+    let parts = split(tag, ":")
+    if len(parts) != 2 || len(parts[0]) > 8 { return none }
+    let minutes = digits(parts[0])?
+    let clock = split(parts[1], ".")
+    if len(clock) > 2 || len(clock[0]) != 2 { return none }
+    let seconds = digits(clock[0])?
+    if seconds >= 60 { return none }
+
+    var fraction = 0
+    if len(clock) == 2 {
+        let places = len(clock[1])
+        if places < 1 || places > 3 { return none }
+        fraction = digits(clock[1])?
+        if places == 1 { fraction = fraction * 100 }
+        if places == 2 { fraction = fraction * 10 }
+    }
+    return some((minutes * 60 + seconds) * 1000 + fraction)
+}
+
+fn stamp(ms: int) -> str {
+    if ms < 0 { return "[00:00.000]" }
+    let minutes = pad(ms / 60_000, 2)
+    let seconds = pad(ms / 1000 % 60, 2)
+    return "[" + minutes + ":" + seconds + "." + pad(ms % 1000, 3) + "]"
+}
+
+fn shift(row: str, delta: int) -> str {
+    var start = 0
+    var result = ""
+    while start < len(row) && row[start] == OPEN {
+        var end = start + 1
+        while end < len(row) && row[end] != CLOSE { end += 1 }
+        if end == len(row) { break }
+
+        let ms = slice(row, start + 1, end) |> milliseconds() or break
+        result = result + stamp(ms + delta)
+        start = end + 1
+    }
+    return result + slice(row, start, len(row))
+}
+
+fn main() -> int {
+    let amount = get(args(), 0) or "0"
+    let delta = parse_int(amount) or return 2
+    if delta < -86_400_000 || delta > 86_400_000 { return 2 }
+    while true {
+        let row = line() or break
+        println(shift(row, delta))
+    }
+    return 0
+}
+
+test "fraction precision and minute boundary" {
+    assert(shift("[00:59.9]go", 125) == "[01:00.025]go")
+    assert(shift("[01:00.05]go", -150) == "[00:59.900]go")
+    assert(shift("[01:00.001]", 1) == "[01:00.002]")
+}
+
+test "repeated tags and times before zero" {
+    let row = "[00:00][00:04.50]Olá"
+    assert(shift(row, -250) == "[00:00.000][00:04.250]Olá")
+}
+
+test "metadata, text and incomplete tags" {
+    assert(shift("[ar:Artist]", 500) == "[ar:Artist]")
+    assert(shift("espaço [01:42]", 500) == "espaço [01:42]")
+    assert(shift("[00:60]", 500) == "[00:60]")
+    assert(shift("[00:01", 500) == "[00:01")
+}

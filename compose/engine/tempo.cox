@@ -1,0 +1,94 @@
+// Cox Tempo. Millisecond timestamps are from Android's monotonic clock.
+// The complete state crosses the boundary by value. No global session or timer.
+struct Reading {
+    bpm: int, previous: int, history: str, count: int, accepted: bool
+}
+
+struct Delays {
+    quarter: str, eighth: str, sixteenth: str, thirtySecond: str
+}
+
+export fn adjust(bpm: int, amount: int) -> int {
+    assert(bpm >= 30 && bpm <= 300)
+    if amount < 30 - bpm { return 30 }
+    if amount > 300 - bpm { return 300 }
+    return bpm + amount
+}
+
+// Retain the last eight valid intervals. Ignore accidental double taps.
+// For five or more intervals, trim the longest and shortest before averaging.
+export fn tap(now: int, previous: int, bpm: int, history: str) -> Reading {
+    assert(now >= 0 && previous >= 0)
+    assert(bpm >= 30 && bpm <= 300)
+    if previous == 0 || now < previous || now - previous > 2000 {
+        return Reading(bpm, now, "", 1, true)
+    }
+    let gap = now - previous
+    if gap < 200 { return Reading(bpm, previous, history, 0, false) }
+    var gaps = [gap]
+    if len(history) <= 48 {
+        for part in split(history, ",") {
+            let n = parse_int(part) or continue
+            if n >= 200 && n <= 2000 { gaps = push(gaps, n) }
+            if len(gaps) >= 8 { break }
+        }
+    }
+    var total = 0
+    var shortest = 2000
+    var longest = 200
+    var items = [text(gap)]
+    for i, interval in gaps {
+        if i > 0 { items = push(items, text(interval)) }
+        if interval < shortest { shortest = interval }
+        if interval > longest { longest = interval }
+        total += interval
+    }
+    var used = len(gaps)
+    if used >= 5 {
+        total = total - shortest - longest
+        used -= 2
+    }
+    let measured = (60000 * used + total / 2) / total
+    return Reading(measured, now, join(items, ","), len(gaps) + 1, true)
+}
+
+fn milliseconds(bpm: int, division: int, feel: int) -> str {
+    let numerator = match feel { 1 => 3, 2 => 2, _ => 1 }
+    let denominator = match feel { 1 => 2, 2 => 3, _ => 1 }
+    let scale = bpm * division * denominator
+    let tenths = (600000 * numerator + scale / 2) / scale
+    if tenths % 10 == 0 { return text(tenths / 10) }
+    return text(tenths / 10) + "." + text(tenths % 10)
+}
+
+// 0 = straight, 1 = dotted, 2 = triplet. Values are in milliseconds.
+export fn delays(bpm: int, feel: int) -> Delays {
+    assert(bpm >= 30 && bpm <= 300)
+    assert(feel >= 0 && feel <= 2)
+    return Delays(milliseconds(bpm, 1, feel), milliseconds(bpm, 2, feel),
+                  milliseconds(bpm, 4, feel), milliseconds(bpm, 8, feel))
+}
+
+test "exact tempo and first tap" {
+    let first = tap(3000, 0, 90, "")
+    assert(first.count == 1 && first.bpm == 90)
+    let second = tap(3500, first.previous, first.bpm, first.history)
+    assert(second.bpm == 120 && second.history == "500")
+    assert(!tap(3530, 3500, 120, "500").accepted)
+    assert(tap(8000, 3500, 120, "500").count == 1)
+}
+
+test "trim extremes and roll the window" {
+    let r = tap(2500, 2000, 70, "1000,500,200,500,500,500,500,999")
+    assert(r.bpm == 120 && r.count == 9)
+    assert(r.history == "500,1000,500,200,500,500,500,500")
+}
+
+test "durations round to a tenth" {
+    assert(delays(120,0).quarter == "500")
+    assert(delays(120,0).thirtySecond == "62.5")
+    assert(delays(120,1).eighth == "375")
+    assert(delays(120,2).eighth == "166.7")
+    assert(delays(96,1).sixteenth == "234.4")
+    assert(adjust(300,1) == 300 && adjust(30,-1) == 30)
+}

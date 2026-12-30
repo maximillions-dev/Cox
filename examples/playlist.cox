@@ -1,0 +1,65 @@
+use "lib/clock.cox"
+
+// Read a duration and title per line, for example "3:07 | First Light".
+struct Track {
+    title: str,
+    seconds: int
+}
+
+fn decode(row: str) -> Track? {
+    let fields = split(row, "|")
+    if len(fields) != 2 { return none }
+
+    let title = trim(fields[1])
+    let clock = fields[0] |> trim() |> split(":")
+    if title == "" || len(clock) != 2 { return none }
+    if len(clock[0]) > 6 || len(clock[1]) != 2 { return none }
+
+    let minutes = digits(clock[0])?
+    let seconds = digits(clock[1])?
+    if seconds >= 60 { return none }
+    return some(Track(title, minutes * 60 + seconds))
+}
+
+fn duration(seconds: int) -> str {
+    return text(seconds / 60) + ":" + pad(seconds % 60, 2)
+}
+
+fn fail(message: str) -> int {
+    println(message)
+    return 1
+}
+
+fn main() -> int {
+    let path = get(args(), 0) or "examples/playlist.txt"
+    let input = read(path) or return fail("Cannot read " + path)
+    var count = 0
+    var total = 0
+
+    for i, row in split(input, "\n") {
+        if trim(row) == "" { continue }
+        let track = decode(row)
+            or return fail(path + ":" + text(i + 1) + ": expected M:SS | Title")
+        count += 1
+        total += track.seconds
+        println(count, ". ", track.title, "  ", duration(track.seconds))
+    }
+    var label = "tracks"
+    if count == 1 { label = "track" }
+    println("Total for ", count, " ", label, ": ", duration(total))
+    return 0
+}
+
+test "duration carries whole minutes and pads seconds" {
+    assert(duration(59) == "0:59")
+    assert(duration(61) == "1:01")
+    assert(duration(3600) == "60:00")
+}
+
+test "track parsing" {
+    let track = decode(" 3:07 | First Light ") or Track("", 0)
+    assert(track.title == "First Light")
+    assert(track.seconds == 187)
+    let bad = decode("1:60 | Invalid") or Track("fallback", 0)
+    assert(bad.title == "fallback")
+}

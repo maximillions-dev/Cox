@@ -1,0 +1,28 @@
+struct Label { title: str, amount: int, active: bool }
+struct Sample { title: str, value: float, positive: bool }
+
+fn sum(n: int) -> int {
+    if n <= 0 { return 0 }
+    return n + sum(n - 1)
+}
+
+export fn add(a: int, b: int) -> int { return a + b }
+export fn okay(enabled: bool) -> bool { return !enabled }
+export fn greet(name: str) -> str { return "Hello, " + name }
+export fn describe(name: str, n: int, valid: bool) -> Label {
+    return Label(name + "!", sum(n), valid)
+}
+export fn now() -> int { return 42 }
+export fn divide(n: int, d: int) -> int { return n / d }
+export fn readByte(s: str, i: int) -> int { return s[i] }
+export fn echo(s: str) -> str { return s }
+export fn forbidden() -> int { println("no"); return 0 }
+export fn scaleBy(value: float, factor: float) -> float { return value * factor }
+export fn sampleAt(title: str, value: float) -> Sample {
+    return Sample(title, value, value > 0.0)
+}
+test "the same declarations are callable from Cox" {
+    assert(add(20,22) == 42)
+    assert(describe("Tempo", 4, true).amount == 10)
+    assert(sampleAt("beat", scaleBy(0.125, 4.0)).value == 0.5)
+}

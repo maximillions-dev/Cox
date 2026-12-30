@@ -1,0 +1,9 @@
+// Count seconds from stdin.
+fn main() {
+    var total = 0
+    while true {
+        let s = line() or break
+        total += parse_int(s) or 0
+    }
+    println(total, " seconds")
+}

@@ -1,0 +1,61 @@
+// Summarize a listening history with columns artist,seconds.
+// Run without arguments for a sample or pass a CSV file as the first argument.
+use "std/csv"
+
+const SAMPLE = "artist,seconds\nLago,120.5\n\"Rosa, Ana\",90\nLago,29.5\nAzul,45.25\n"
+
+fn totals(rows: [[str]]) -> map[float]? {
+    var seconds: map[float] = {}
+    for i, row in rows {
+        if len(row) != 2 { return none }
+        if i == 0 {
+            if row[0] != "artist" || row[1] != "seconds" { return none }
+            continue
+        }
+        let artist = trim(row[0])
+        let duration = parse_float(trim(row[1]))?
+        if artist == "" || duration < 0.0 { return none }
+        seconds[artist] = (get(seconds, artist) or 0.0) + duration
+    }
+    if len(seconds) == 0 { return none }
+    return some(seconds)
+}
+
+fn report(input: str) -> str? {
+    let rows = csv_parse(input)?
+    let seconds = totals(rows)?
+    var out = [["artist", "seconds"]]
+    for artist in lists.sorted(keys(seconds)) {
+        out = push(out, [artist, text(seconds[artist])])
+    }
+    return some(csv_encode(out))
+}
+
+fn main() -> int {
+    var input = SAMPLE
+    let files = args()
+    if len(files) > 0 {
+        input = read(files[0]) or ""
+        if input == "" {
+            println("Could not read a nonempty CSV file.")
+            return 1
+        }
+    }
+    let result = report(input) or ""
+    if result == "" {
+        println("Expected artist,seconds followed by nonempty names and nonnegative durations.")
+        return 1
+    }
+    print(result)
+    return 0
+}
+
+test "repeated artists, a quoted comma and a fractional duration" {
+    let result = report(SAMPLE) or ""
+    assert(result == "artist,seconds\r\nAzul,45.25\r\nLago,150.0\r\n\"Rosa, Ana\",90.0\r\n")
+}
+test "malformed input fails without a partial report" {
+    assert((report("artist,seconds\nA,15\nB,-1\n") or "error") == "error")
+    assert((report("artist,seconds\nA,?\n") or "error") == "error")
+    assert((report("artist,seconds\n\"x") or "error") == "error")
+}

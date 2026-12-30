@@ -1,0 +1,74 @@
+{
+    "name": "Cox",
+    "scopeName": "source.cox",
+    "patterns": [
+        { "name": "comment.line.double-slash.cox", "match": "//.*$" },
+        { "include": "#blockComment" },
+        {
+            "name": "string.quoted.double.cox",
+            "begin": "\"",
+            "end": "\"|$",
+            "patterns": [
+                { "name": "constant.character.escape.cox", "match": "\\\\(?:[ntr0\"\\\\]|x[0-9a-fA-F]{2})" },
+                { "name": "invalid.illegal.escape.cox", "match": "\\\\." }
+            ]
+        },
+        {
+            "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+                "1": { "name": "storage.type.function.cox" },
+                "2": { "name": "entity.name.function.cox" }
+            }
+        },
+        {
+            "match": "\\b(struct|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+                "1": { "name": "storage.type.struct.cox" },
+                "2": { "name": "entity.name.type.struct.cox" }
+            }
+        },
+        {
+            "match": "\\b(const)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+            "captures": {
+                "1": { "name": "storage.modifier.cox" },
+                "2": { "name": "variable.other.constant.cox" }
+            }
+        },
+        { "name": "storage.type.cox", "match": "\\b(?:let|var|const|export|fn|struct|enum|test)\\b" },
+        {
+            "match": "\\b(math|stats|lists|strings|utf8|path)\\s*(\\.)\\s*([a-z_][A-Za-z0-9_]*)(?=\\s*\\()",
+            "captures": {
+                "1": { "name": "entity.name.namespace.cox" },
+                "2": { "name": "punctuation.accessor.cox" },
+                "3": { "name": "support.function.std.cox" }
+            }
+        },
+        { "name": "support.function.cast.cox", "match": "\\b(?:float|int)\\b(?=\\s*\\()" },
+        { "name": "storage.type.primitive.cox", "match": "\\b(?:int|float|map|bool|str|unit)\\b" },
+        { "name": "keyword.control.import.cox", "match": "\\buse\\b" },
+        { "name": "keyword.control.cox", "match": "\\b(?:match|if|else|while|for|in|break|continue|return|or)\\b" },
+        { "name": "constant.language.cox", "match": "\\b(?:none|true|false)\\b" },
+        {
+            "name": "constant.numeric.float.cox",
+            "match": "\\b[0-9](?:_?[0-9])*(?:\\.[0-9](?:_?[0-9])*(?:[eE][+-]?[0-9](?:_?[0-9])*)?|[eE][+-]?[0-9](?:_?[0-9])*)\\b"
+        },
+        { "name": "constant.numeric.cox", "match": "\\b(?:0[xX][0-9a-fA-F]+(?:_[0-9a-fA-F]+)*|[0-9]+(?:_[0-9]+)*)\\b" },
+        {
+            "name": "support.function.builtin.cox",
+            "match": "\\b(?:print|println|assert|len|slice|text|repeat|push|get|has|keys|values|remove|some|parse_int|parse_float|csv_parse|csv_encode|read|line|args|split|trim|contains|join|chr|range|flush)\\b(?=\\s*\\()"
+        },
+        { "name": "variable.other.constant.cox", "match": "\\b[A-Z][0-9A-Z_]*\\b" },
+        { "name": "entity.name.type.cox", "match": "\\b[A-Z][A-Za-z0-9_]*\\b" },
+        { "name": "entity.name.function.cox", "match": "\\b[a-z_][A-Za-z0-9_]*\\b(?=\\s*\\()" },
+        { "name": "keyword.operator.cox", "match": "\\|>|\\.\\.|=>|->|&&|\\|\\||[!<>=+*/%-]=?|\\?" },
+        { "name": "punctuation.separator.cox", "match": "[.,:;]" }
+    ],
+    "repository": {
+        "blockComment": {
+            "name": "comment.block.cox",
+            "begin": "/\\*",
+            "end": "\\*/",
+            "patterns": [{ "include": "#blockComment" }]
+        }
+    }
+}

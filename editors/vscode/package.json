@@ -1,0 +1,26 @@
+{
+    "name": "cox",
+    "displayName": "Cox",
+    "description": "Cox language highlighting, brackets, comments and starter snippets.",
+    "version": "0.5.0",
+    "publisher": "cox-local",
+    "engines": { "vscode": "^1.70.0" },
+    "categories": ["Programming Languages", "Snippets"],
+    "contributes": {
+        "languages": [{
+            "id": "cox",
+            "aliases": ["Cox", "cox"],
+            "extensions": [".cox"],
+            "configuration": "./language-configuration.json"
+        }],
+        "grammars": [{
+            "language": "cox",
+            "scopeName": "source.cox",
+            "path": "./syntaxes/cox.tmLanguage.json"
+        }],
+        "snippets": [{
+            "language": "cox",
+            "path": "./snippets/cox.json"
+        }]
+    }
+}

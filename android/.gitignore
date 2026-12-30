@@ -1,0 +1,6 @@
+/.signing/
+/build/
+__pycache__/
+*.pass
+*.jks
+*.p12

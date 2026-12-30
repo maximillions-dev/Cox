@@ -1,0 +1,5 @@
+// Pass a name on the command line or use the default.
+fn main() {
+    let name = get(args(), 0) or "world"
+    println("Hello, ", name, "!")
+}

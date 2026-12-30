@@ -1,0 +1,44 @@
+// Conway's Game of Life on a square board with wrapping edges.
+fn step(board: [bool], width: int) -> [bool] {
+    // Updating next leaves the previous generation intact.
+    var next = board
+    for i, alive in board {
+        let x = i % width
+        let y = i / width
+        var neighbors = 0
+        for dy in -1..2 {
+            for dx in -1..2 {
+                if dx == 0 && dy == 0 { continue }
+                let nx = (x + dx + width) % width
+                let ny = (y + dy + width) % width
+                if board[ny * width + nx] { neighbors += 1 }
+            }
+        }
+        next[i] = neighbors == 3 || (alive && neighbors == 2)
+    }
+    return next
+}
+
+fn draw(board: [bool], width: int) {
+    for i, alive in board {
+        if alive { print("#") } else { print(".") }
+        if (i + 1) % width == 0 { println() }
+    }
+}
+
+fn main() {
+    let width = 8
+    var board = repeat(false, width * width)
+    // Place a glider in the upper left of the 8-by-8 grid.
+    for i in [1, 10, 16, 17, 18] { board[i] = true }
+
+    let original = board
+    for generation in 0..16 {
+        board = step(board, width)
+    }
+
+    println("Generation 0")
+    draw(original, width)
+    println("Generation 16")
+    draw(board, width)
+}

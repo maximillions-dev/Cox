@@ -1,0 +1,16 @@
+/build/
+/cox
+/a.out
+*.tmp.*
+__pycache__/
+/compose/.gradle/
+/compose/.kotlin/
+/compose/**/build/
+/compose/build/
+/compose/local.properties
+*.jks
+*.keystore
+*.p12
+*.apk
+*.idsig
+.idea/

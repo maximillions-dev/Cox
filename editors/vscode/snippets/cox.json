@@ -1,0 +1,54 @@
+{
+    "Entry point": {
+        "prefix": "main",
+        "body": ["fn main() {", "\t${1:println(\"Hello, world!\")}", "}", "$0"]
+    },
+    "Function": {
+        "prefix": "fn",
+        "body": ["fn ${1:name}(${2:x}: ${3:int}) -> ${4:int} {", "\treturn ${5:$2}", "}", "$0"]
+    },
+    "Export a native function": {
+        "prefix": "exportfn",
+        "body": ["export fn ${1:half}(${2:x}: float) -> float {", "\treturn $2 / ${3:2.0}", "}$0"]
+    },
+    "Empty map with string keys": {
+        "prefix": "map",
+        "body": ["var ${1:counts}: map[${2:int}] = {}$0"]
+    },
+    "Iterate over map entries": {
+        "prefix": "form",
+        "body": ["for ${1:key}, ${2:value} in ${3:counts} {", "\t$0", "}"]
+    },
+    "Parse a float with a fallback": {
+        "prefix": "parsef",
+        "body": ["parse_float(${1:input}) or ${2:0.0}$0"]
+    },
+    "Average a list with an empty fallback": {
+        "prefix": "mean",
+        "body": ["stats.mean(${1:items}) or ${2:0.0}$0"]
+    },
+    "Import the CSV module": {
+        "prefix": "usecsv",
+        "body": ["use \"std/csv\"$0"]
+    },
+    "Loop over a list with its indices": {
+        "prefix": "fori",
+        "body": ["for ${1:i}, ${2:item} in ${3:items} {", "\t$0", "}"]
+    },
+    "Half-open range": {
+        "prefix": "forr",
+        "body": ["for ${1:i} in ${2:0}..${3:n} {", "\t$0", "}"]
+    },
+    "Match an optional": {
+        "prefix": "match",
+        "body": ["match ${1:value} {", "\tsome(${2:x}) => ${3:$2},", "\tnone => ${4:0},", "}$0"]
+    },
+    "Enum": {
+        "prefix": "enum",
+        "body": ["enum ${1:Event} { ${2:Play}(str), ${3:Pause} }$0"]
+    },
+    "Test": {
+        "prefix": "test",
+        "body": ["test \"${1:description}\" {", "\tassert(${2:true})", "}", "$0"]
+    }
+}

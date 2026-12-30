@@ -1,0 +1,126 @@
+// Cox Setlist
+// Input  3:12|Domingo na Praia
+// Args   set limit and gap, in seconds
+
+struct Song {
+    title: str,
+    seconds: int
+}
+
+// A gap belongs between songs only.
+fn plan(songs: [Song],
+        limit: int, gap: int) {
+    var music = 0
+    var breaks = 0
+    for i, song in songs {
+        if i > 0 { breaks += gap }
+        let start = music + breaks
+        println("ROW|", start, "|",
+            song.seconds, "|", song.title)
+        music += song.seconds
+    }
+
+    let total = music + breaks
+    println("TOTAL|", len(songs), "|",
+        music, "|", breaks, "|",
+        total, "|", limit - total)
+}
+
+fn digits(s: str) -> int? {
+    for i in 0..len(s) {
+        if s[i] < 48 || s[i] > 57 {
+            return none
+        }
+    }
+    return parse_int(s)
+}
+
+fn duration(s: str) -> int? {
+    let parts = split(s, ":")
+    if len(parts) != 2 { return none }
+    if len(parts[0]) > 3 { return none }
+    if len(parts[1]) != 2 { return none }
+    let m = digits(parts[0])?
+    let sec = digits(parts[1])?
+    let time = m * 60 + sec
+    if sec > 59 || time == 0 { return none }
+    return some(time)
+}
+
+fn fail(row: int, message: str) -> int {
+    println("ERROR|", row, "|", message)
+    return 1
+}
+
+fn main() -> int {
+    let settings = args()
+    if len(settings) != 2 {
+        return fail(0, "Set limit and gap.")
+    }
+    let limit = digits(settings[0]) or 0
+    let gap = digits(settings[1]) or -1
+    if limit < 1 || limit > 86400 {
+        return fail(0,
+            "Limit must be 1 to 86400 s.")
+    }
+    if gap < 0 || gap > 600 {
+        return fail(0,
+            "Gap must be 0 to 600 s.")
+    }
+
+    // Validate every row before printing.
+    var songs: [Song] = []
+    var row = 0
+    while true {
+        let raw = line() or break
+        row += 1
+        let s = trim(raw)
+        if s == "" { continue }
+        if len(songs) == 100 {
+            return fail(row,
+                "Limit of 100 songs.")
+        }
+
+        // Keep any extra | in the title.
+        var cut = 0
+        while cut < len(s) &&
+                s[cut] != 124 {
+            cut += 1
+        }
+        if cut == len(s) {
+            return fail(row,
+                "Missing title separator.")
+        }
+        let clock = trim(slice(s, 0, cut))
+        let seconds = duration(clock)
+            or return fail(row,
+                "Use 0:01 to 999:59.")
+        let title = s
+            |> slice(cut + 1, len(s))
+            |> trim()
+        if title == "" ||
+            contains(title, "\r") ||
+            contains(title, "\0") {
+            return fail(row,
+                "Enter a song title.")
+        }
+        let song = Song(title, seconds)
+        songs = push(songs, song)
+    }
+
+    plan(songs, limit, gap)
+    return 0
+}
+
+test "seconds carry into minutes" {
+    assert((duration("1:01") or 0) == 61)
+    let last = duration("999:59") or 0
+    assert(last == 59999)
+}
+
+test "reject malformed durations" {
+    let bad = ["0:00", "1:60", "-1:09", "1:2"]
+    for s in bad {
+        assert((duration(s) or -1) == -1)
+    }
+}

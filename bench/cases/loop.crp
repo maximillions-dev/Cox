@@ -1,0 +1,13 @@
+calculate(n: int) -> int = {
+    x mut:= 17
+    i mut:= 0
+    while i < n {
+        x = (x * 48271 + i) % 2147483647
+        i = i + 1
+    }
+    x
+}
+
+pub main() = {
+    print(calculate(10000000))
+}

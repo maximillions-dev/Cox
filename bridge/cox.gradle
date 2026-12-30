@@ -1,0 +1,42 @@
+// Apply in an Android app after setting ext.coxModule. See compose/app/build.gradle.
+def cfg = project.ext.coxModule
+def home = project.file(cfg.root)
+def source = project.file(cfg.source)
+def output = layout.buildDirectory.dir('generated/cox').get().asFile
+def ndkHome = System.getenv('ANDROID_NDK_HOME') ?: new File(android.sdkDirectory, "ndk/$android.ndkVersion").path
+def flags = ['--out',output.absolutePath,'--package',cfg.packageName,'--module',cfg.module,
+             '--library',cfg.library,'--ndk',ndkHome]
+if (cfg.compose) flags.add('--compose')
+def compiler = tasks.register('buildCoxCompiler', Exec) {
+    group = 'build'
+    workingDir home
+    commandLine 'make','NATIVE=1','cox'
+}
+def generate = tasks.register('generateCoxBindings', Exec) {
+    group = 'build'
+    description = 'Generate typed Kotlin calls and compile native Cox objects for Android'
+    dependsOn compiler
+    inputs.files(new File(home,'cox'),fileTree(new File(home,'src')),fileTree(new File(home,'bridge')),
+                 new File(home,'Makefile'),new File(home,'native.mk'),source)
+    // Parent-relative use declarations can extend beyond the entry directory.
+    // Cache only when the app has declared a complete module tree.
+    if (cfg.sourceRoot) {
+        inputs.files(fileTree(cfg.sourceRoot) { include '**/*.cox' })
+    } else {
+        outputs.upToDateWhen { false }
+    }
+    inputs.property('options',flags)
+    outputs.dir(output)
+    workingDir home
+    commandLine(['python3','bridge/kotlin.py',source.absolutePath] + flags)
+    doFirst {
+        if (output.exists() && !output.deleteDir()) {
+            throw new GradleException("Cannot clear generated Cox output at $output")
+        }
+    }
+}
+android.sourceSets.main.java.srcDir(new File(output,'kotlin'))
+android.sourceSets.main.jniLibs.srcDir(new File(output,'jniLibs'))
+android.buildTypes.configureEach { proguardFiles new File(output,'consumer-rules.pro') }
+tasks.named('preBuild').configure { dependsOn generate }
+

@@ -1,0 +1,13 @@
+namespace bench
+
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let a = Vec.filled<i64>(1000000, 0)
+    for i in 0..1000000u64 {
+        a[i] = (i.to_i64() * 17 + 3) % 1000003
+    }
+    let total = 0i64
+    for i in 0..1000000u64 {
+        total += a[(i * 8191) % 1000000]
+    }
+    std.sys.Stdio.write_out("$total\n")?
+}

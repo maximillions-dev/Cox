@@ -1,0 +1,14 @@
+// Pipe in a text file. Equal byte strings count as the same word after
+// ASCII lowercasing. Keep punctuation and non-ASCII characters intact.
+fn main() {
+    var counts: map[int] = {}
+    while true {
+        let row = line() or break
+        for word in strings.words(strings.lower(row)) {
+            counts[word] = (get(counts, word) or 0) + 1
+        }
+    }
+    for word, count in counts {
+        println(word, "\t", count)
+    }
+}

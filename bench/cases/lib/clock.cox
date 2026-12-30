@@ -1,0 +1,16 @@
+// Clock fields use ASCII digits. A sign isn't part of a timestamp.
+fn digits(s: str) -> int? {
+    if len(s) == 0 { return none }
+    for i in 0..len(s) {
+        if s[i] < 48 || s[i] > 57 { return none }
+    }
+    return parse_int(s)
+}
+
+fn pad(n: int, width: int) -> str {
+    var result = text(n)
+    while len(result) < width {
+        result = "0" + result
+    }
+    return result
+}

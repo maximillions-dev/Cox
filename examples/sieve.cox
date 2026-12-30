@@ -1,0 +1,30 @@
+// Print the primes strictly below a limit using the sieve of Eratosthenes.
+const LIMIT = 100_000
+
+fn main() -> int {
+    let input = get(args(), 0) or "50"
+    let limit = parse_int(input) or 0
+    if limit < 2 || limit > LIMIT {
+        println("Choose a limit between 2 and ", LIMIT)
+        return 1
+    }
+
+    var prime = repeat(true, limit)
+    prime[0] = false
+    prime[1] = false
+    for p in 2..limit {
+        if p * p >= limit { break }
+        if !prime[p] { continue }
+
+        // Smaller multiples already had a smaller prime factor.
+        var multiple = p * p
+        while multiple < limit {
+            prime[multiple] = false
+            multiple += p
+        }
+    }
+
+    let result = [for i, is_prime in prime if is_prime => text(i)]
+    println(join(result, " "))
+    return 0
+}
