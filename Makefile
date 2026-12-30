@@ -33,6 +33,7 @@ portable:
 
 test: cox
 	python3 tools/pack-std.py --check
+	python3 tests/diagnostics.py ./cox $(TEST_OPTS)
 	python3 tests/maps.py ./cox $(TEST_OPTS)
 	python3 tests/library.py ./cox $(TEST_OPTS)
 	python3 tests/csv_data.py ./cox $(TEST_OPTS)

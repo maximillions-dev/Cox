@@ -664,8 +664,13 @@ static Type *call(Token *name, Type *first, Type *hint) {
     need("(");
     Symbol *s = id < 0 ? lookup(name, 0) : NULL;
     int printing = id < 0 && (matches(name, "print") || matches(name, "println"));
-    if (id < 0 && (!s || s->constant) && !listed(name, builtins))
+    if (id < 0 && (!s || s->constant) && !listed(name, builtins)) {
+        const char *group = unique_library_group(name);
+        if (group)
+            error_at(name, "unknown function '%s'. Did you mean '%s.%s'?",
+                     spelling(name), group, spelling(name));
         unknown(name, "function", 1);
+    }
     Type *record = s ? s->record : NULL;
     if (record && record->kind == ENUM)
         error_at(name, "select a variant of %s with '.'", record->name);

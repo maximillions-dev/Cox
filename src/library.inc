@@ -54,6 +54,19 @@ int show_standard(const char *filter) {
     return 0;
 }
 
+// A missing or wrong qualifier is more likely than a typo when the function
+// name is exact. Only suggest a qualifier if there's one possible match.
+static const char *unique_library_group(Token *name) {
+    if (listed(name, builtins)) return NULL;
+    const char *group = NULL;
+    for (int k = 0; k < STD_COUNT; k++) {
+        if (!matches(name, library[k].name)) continue;
+        if (group) return NULL;
+        group = library[k].group;
+    }
+    return group;
+}
+
 static int library_id(Token *group, Token *name) {
     Hint h = {name, 2, 0, {0}};
     int known = 0;
@@ -63,6 +76,13 @@ static int library_id(Token *group, Token *name) {
         known = 1;
         if (name->len <= 48) consider(&h, library[k].name, (int)strlen(library[k].name));
     }
+    const char *other = unique_library_group(name);
+    if (other && !known)
+        error_at(group, "unknown library '%s'. Did you mean '%s.%s'?",
+                 spelling(group), other, spelling(name));
+    if (other)
+        error_at(group, "unknown function '%s.%s'. Did you mean '%s.%s'?",
+                 spelling(group), spelling(name), other, spelling(name));
     if (!known) error_at(group, "unknown library '%s'. Try 'cox std'", spelling(group));
     if (*h.word && !h.tied)
         error_at(name, "unknown function '%s.%s'. Did you mean '%s.%s'?",
