@@ -70,10 +70,17 @@ int matches(Token *t, const char *s) {
     return t->len == (int)strlen(s) && !memcmp(t->at, s, t->len);
 }
 
+static int is_newline(char ch) { return ch == '\n' || ch == '\r'; }
+
+// Consume CRLF as one newline without rewriting the source bytes.
+static const char *after_newline(const char *p) {
+    return p + ((*p == '\r' && p[1] == '\n') ? 2 : 1);
+}
+
 _Noreturn void error_at(Token *t, const char *fmt, ...) {
     const char *begin = t->at, *end = t->at;
-    while (begin > t->file->text && begin[-1] != '\n') begin--;
-    while (*end && *end != '\n' && *end != '\r') end++;
+    while (begin > t->file->text && !is_newline(begin[-1])) begin--;
+    while (*end && !is_newline(*end)) end++;
     fprintf(stderr, "%s:%u:%td: error: ", t->file->name, t->line, t->at - begin + 1);
     va_list ap;
     va_start(ap, fmt);
@@ -172,10 +179,10 @@ static void lex(Source *file) {
     int n = 0, cap = 0;
     uint32_t line = 1;
     for (;;) {
-        if (*p == ' ' || *p == '\t' || *p == '\r') { p++; continue; }
-        if (*p == '\n') { line++; p++; continue; }
+        if (*p == ' ' || *p == '\t') { p++; continue; }
+        if (is_newline(*p)) { line++; p = after_newline(p); continue; }
         if (*p == '/' && p[1] == '/') {
-            while (*p && *p != '\n') p++;
+            while (*p && !is_newline(*p)) p++;
             continue;
         }
         Token t = {file, p, 1, line, T_SYMBOL};
@@ -186,7 +193,8 @@ static void lex(Source *file) {
                 if (!*p) error_at(&t, "unterminated block comment");
                 if (*p == '/' && p[1] == '*') { depth++; p += 2; }
                 else if (*p == '*' && p[1] == '/') { depth--; p += 2; }
-                else { if (*p == '\n') line++; p++; }
+                else if (is_newline(*p)) { line++; p = after_newline(p); }
+                else p++;
             }
             continue;
         }
@@ -216,10 +224,10 @@ static void lex(Source *file) {
             t.kind = T_STRING;
             p++;
             while (*p != '"') {
-                if (!*p || *p == '\n' || *p == '\r') error_at(&t, "unterminated string");
+                if (!*p || is_newline(*p)) error_at(&t, "unterminated string");
                 if (*p == '\\') {
                     p++;
-                    if (!*p || *p == '\n' || *p == '\r') error_at(&t, "unterminated escape");
+                    if (!*p || is_newline(*p)) error_at(&t, "unterminated escape");
                 }
                 p++;
             }

@@ -23,7 +23,7 @@ Save the file as `greet.cox`. Run `cox run greet.cox Max` and `cox test greet.co
 
 Names use ASCII letters, digits and underscores, beginning with a letter or underscore. Names are case sensitive. Use `//` for a line comment and `/* ... */` for a block comment. Block comments nest.
 
-A newline ends a simple statement. Use `;` to put several statements on one line. Before `}` the separator is optional. A line may end after an operator or comma. A leading `|>` or `or` also continues the previous expression. Keep a call's opening parenthesis on the same line as its name.
+Cox treats LF, CRLF and a lone CR as one newline each. A newline ends a simple statement or a line comment. Use `;` to put several statements on one line. Before `}` the separator is optional. A line may end after an operator or comma. A leading `|>` or `or` also continues the previous expression. Keep a call's opening parenthesis on the same line as its name.
 
 ## Exported functions
 

@@ -207,6 +207,20 @@ fn main() {
                   b"oldnew\n")
 
 
+def line_endings():
+    # A CR-terminated comment used to silently swallow the next statement.
+    check_program("fn main() {\n// total\rprintln(42)\n}", b"42\n")
+    for end in ("\n", "\r\n", "\r"):
+        source = end.join(["fn main() {", "  // total", "  let n = 42", "  println(n)", "}"])
+        check_program(source, b"42\n")
+        broken = end.join(["fn main() {", "  /* first", "     second */", "  @", "}"])
+        result = run([cox, "check", "-"], text=broken.encode(), status=1, err=None)
+        assert result.stderr.startswith(b"<stdin>:4:3: error:"), result.stderr
+        assert result.stderr.splitlines()[1:] == [b"    @", b"    ^"], result.stderr
+        check_program(source.replace("println(n)", "assert(false)"), status=1,
+                      err=b"cox: runtime error at line 4: assertion failed\n")
+
+
 def faults():
     for statement, why in [
         ("assert(false)", "assertion failed"),
@@ -369,6 +383,7 @@ def examples():
 with TemporaryDirectory(prefix="cox tests ") as tmp:
     directory = Path(tmp)
     programs()
+    line_endings()
     faults()
     diagnostics()
     cli()
