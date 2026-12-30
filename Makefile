@@ -19,19 +19,24 @@ else
 TEST_OPTS = --vm-only
 endif
 
-# Keep the build stamp specific to the selected backend.
-build/mode-$(NATIVE):
-	@mkdir -p build
-	@rm -f build/mode-*
-	@touch $@
+# Make tracks file timestamps, but changing the compiler, flags or backend
+# also requires a rebuild. Record the exact command only after it succeeds.
+cox_command := $(CC) $(WARN) $(CPPFLAGS) $(CFLAGS) $(BACKEND) -Isrc $(SOURCES) $(LDFLAGS) -o cox
+ifneq ($(cox_command),$(shell cat build/cox.cmd 2>/dev/null))
+.PHONY: force-cox
+cox: force-cox
+endif
 
-cox: $(SOURCES) $(HEADERS) Makefile build/mode-$(NATIVE)
-	$(CC) $(WARN) $(CPPFLAGS) $(CFLAGS) $(BACKEND) -Isrc $(SOURCES) $(LDFLAGS) -o $@
+cox: $(SOURCES) $(HEADERS) Makefile
+	@mkdir -p build
+	$(cox_command)
+	@printf '%s\n' '$(subst ','"'"',$(cox_command))' > build/cox.cmd
 
 portable:
 	$(MAKE) NATIVE=0 cox
 
 test: cox
+	python3 tests/build_flags.py "$(MAKE_COMMAND)"
 	python3 tools/pack-std.py --check
 	python3 tests/diagnostics.py ./cox $(TEST_OPTS)
 	python3 tests/maps.py ./cox $(TEST_OPTS)

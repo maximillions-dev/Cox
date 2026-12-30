@@ -14,7 +14,7 @@ make stress
 ./cox ir examples/events.cox
 ```
 
-With Node.js 20 or newer, `make verify` runs both suites above and tests the checked-in WebAssembly playground. It needs no SDK or package downloads. For just the VM, use `make NATIVE=0 test stress`. When changing compilers or compilation flags, start from a fresh checkout or run `make clean`. That target deletes the local `cox` executable and `build/`. Keep personal files outside those paths.
+With Node.js 20 or newer, `make verify` runs both suites above and tests the checked-in WebAssembly playground. It needs no SDK or package downloads. For just the VM, use `make NATIVE=0 test stress`. Make rebuilds the CLI when you change `CC`, `CPPFLAGS`, `CFLAGS`, `LDFLAGS` or `NATIVE`. If you replace the compiler at the same path, use `make -B cox` to force a rebuild. `make clean` deletes the local `cox` executable and `build/`. Keep personal files outside those paths.
 
 ## Where to look
 
@@ -54,7 +54,7 @@ make bench
 
 The generated tests compare against independent integer computations in Python.
 `make test-web` needs Node 20 or newer. Browser UI tests are optional. On Linux, run `sh tests/bridge/run.sh` with a JDK and kotlinc to check the Kotlin boundary. Run `cd compose && ./gradlew :app:assembleRelease` to exercise the Android build and shrinking rules.
-For compiler and VM instrumentation on Linux, run the following in a clean checkout.
+For compiler and VM instrumentation on Linux, run the following in your checkout.
 
 ```sh
 CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie' \
